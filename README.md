@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/rank.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 [![reward](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/reward.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 
-One short Node program, `main.mjs` (875 characters including the trailing
+One short Node program, `main.mjs` (923 characters including the trailing
 newline, cap 1000), that reads every `/input/<id>.in` and writes the deduplicated
 CSV to `/output/<id>.out`.
 
@@ -16,7 +16,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('/output', { recursive: true });
 for (const name of readdirSync('/input')) {
   if (!name.endsWith('.in')) continue;
-  const lines = readFileSync(`/input/${name}`, 'utf8').split('\n');
+  const lines = readFileSync(`/input/${name}`, 'utf8').split(/\r?\n/); // CRLF == LF, so mixed endings still dedupe
   if (lines.at(-1) === '') lines.pop(); // ignore single trailing empty line
   const seen = new Set(), out = [];
   for (const row of lines) { // first row is the header: kept unchanged, seeded in seen
@@ -30,8 +30,10 @@ for (const name of readdirSync('/input')) {
 
 ## How it works
 
-- **Correctness first.** Rows are compared as whole lines, exactly as read — no
-  field parsing, no trimming — so `1, 2` and `1,2` stay distinct. The first row
+- **Correctness first.** Rows are compared as whole lines, exactly as read
+  apart from the line ending — no field parsing, no trimming — so `1, 2` and
+  `1,2` stay distinct, while CRLF and LF endings compare equal (mixed endings,
+  or a final line with no ending, still dedupe) and output is LF. The first row
   is the header: it is kept unchanged and seeded into the `seen` set, so the
   header is printed exactly once even if a data row repeats it. Every later row
   is kept only at its first occurrence, in original order. A single trailing

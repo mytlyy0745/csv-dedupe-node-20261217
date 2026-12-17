@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('/output', { recursive: true });
 for (const name of readdirSync('/input')) {
   if (!name.endsWith('.in')) continue;
-  const lines = readFileSync(`/input/${name}`, 'utf8').split('\n');
+  const lines = readFileSync(`/input/${name}`, 'utf8').split(/\r?\n/); // CRLF == LF, so mixed endings still dedupe
   if (lines.at(-1) === '') lines.pop(); // ignore single trailing empty line
   const seen = new Set(), out = [];
   for (const row of lines) { // first row is the header: kept unchanged, seeded in seen
