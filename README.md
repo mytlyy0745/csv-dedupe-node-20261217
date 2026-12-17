@@ -4,25 +4,24 @@
 [![rank](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/rank.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 [![reward](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/reward.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 
-One short Node program, `main.mjs` (923 characters including the trailing
+One short Node program, `main.mjs` (816 characters including the trailing
 newline, cap 1000), that reads every `/input/<id>.in` and writes the deduplicated
 CSV to `/output/<id>.out`.
 
 ```js
-// main.mjs - CSV dedupe: header once, first occurrence kept, order preserved.
-// Every /input/<id>.in -> /output/<id>.out; rows compared as whole lines.
+// CSV dedupe: header once, first occurrence kept, order preserved.
+// /input/<id>.in -> /output/<id>.out; rows compared as whole lines.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 mkdirSync('/output', { recursive: true });
 for (const name of readdirSync('/input')) {
   if (!name.endsWith('.in')) continue;
-  const lines = readFileSync(`/input/${name}`, 'utf8').split(/\r?\n/); // CRLF == LF, so mixed endings still dedupe
-  if (lines.at(-1) === '') lines.pop(); // ignore single trailing empty line
+  const lines = readFileSync(`/input/${name}`, 'utf8').split(/\r?\n/); // CRLF == LF
+  if (lines.at(-1) === '') lines.pop(); // drop trailing empty line
   const seen = new Set(), out = [];
-  for (const row of lines) { // first row is the header: kept unchanged, seeded in seen
+  for (const row of lines) { // header seeds seen, so it prints once
     const before = seen.size;
-    seen.add(row); // one hash lookup; size grows only if the row is new
-    if (seen.size > before) out.push(row);
+    if (seen.add(row).size > before) out.push(row); // one lookup; grows only if new
   }
   writeFileSync(`/output/${name.slice(0, -3)}.out`, out.length ? out.join('\n') + '\n' : '');
 }
