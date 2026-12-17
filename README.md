@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/rank.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 [![reward](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/mytlyy0745/csv-dedupe-node-20261217/reward.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96?utm_source=github&utm_medium=readme&utm_campaign=u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 
-One short Node program, `main.mjs` (816 characters including the trailing
+One short Node program, `main.mjs` (969 characters including the trailing
 newline, cap 1000), that reads every `/input/<id>.in` and writes the deduplicated
 CSV to `/output/<id>.out`.
 
@@ -16,13 +16,15 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('/output', { recursive: true });
 for (const name of readdirSync('/input')) {
   if (!name.endsWith('.in')) continue;
-  const lines = readFileSync(`/input/${name}`, 'utf8').split(/\r?\n/); // CRLF == LF
+  const text = readFileSync(`/input/${name}`, 'utf8');
+  // LF-only (common case) splits without regex; CRLF still compares equal.
+  const lines = text.split(text.includes('\r') ? /\r?\n/ : '\n');
   if (lines.at(-1) === '') lines.pop(); // drop trailing empty line
   const seen = new Set(), out = [];
-  for (const row of lines) { // header seeds seen, so it prints once
-    const before = seen.size;
-    if (seen.add(row).size > before) out.push(row); // one lookup; grows only if new
-  }
+  // Header seeds seen, so it prints once. Left size is read before add()
+  // runs, so it grows exactly when the row is new: one hash lookup/row.
+  for (const row of lines)
+    if (seen.size < seen.add(row).size) out.push(row);
   writeFileSync(`/output/${name.slice(0, -3)}.out`, out.length ? out.join('\n') + '\n' : '');
 }
 ```
@@ -39,9 +41,11 @@ for (const name of readdirSync('/input')) {
   empty line is ignored (one `pop()`), while a genuine blank row before it is
   kept once. Every output line ends with a newline; empty input yields an
   empty output.
-- **Speed.** One pass over the lines, one hash lookup per row: `seen.add(row)`
-  and a size check replace the usual `has()` + `add()` pair, so each row is
-  hashed once. Kept rows collect in an array and are written with a single
+- **Speed.** LF-only files (the common case) split on a plain `'\n'` with no
+  regex; only text containing `'\r'` takes the `/\r?\n/` path. Then one pass
+  over the lines, one hash lookup per row: `seen.size < seen.add(row).size`
+  (the left size is read before `add()` runs) replaces the usual `has()` +
+  `add()` pair, so each row is hashed once. Kept rows collect in an array and are written with a single
   buffered `join` + `writeFileSync` per file — no per-row I/O, no quadratic
   string concatenation. Locally, 300,000 rows (100,000 unique) dedupe in
   about 0.24 s including Node startup.
